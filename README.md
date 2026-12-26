@@ -1,5 +1,7 @@
 # Receipts
 
+**Try it: https://ameer-sys.github.io/receipts/**
+
 Your Instagram year, itemized. Drop in the data export Instagram gives you and get a 3D story, a dashboard and a printed receipt to share.
 
 Everything runs in the browser. The ZIP is read on your device, only the needed JSON files are opened, messages are never opened, and a Content Security Policy (`connect-src 'none'`) stops the page from sending data anywhere.
