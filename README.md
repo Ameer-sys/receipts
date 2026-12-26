@@ -30,6 +30,7 @@ node --test test/parse.test.mjs
 | `js/stats.js` | Every count, the customer types and the roasts |
 | `js/stage.js` | The 3D printer and the 365 day tiles (three.js) |
 | `js/receipt.js` | Draws the receipt for the printer and the share image |
+| `js/music.js` | The soundtrack, synthesized in the browser |
 | `js/app.js` | Screens, story and dashboard |
 
 Not affiliated with Instagram or Meta. three.js is MIT licensed; the fonts (Dela Gothic One, Familjen Grotesk, DotGothic16) use the SIL Open Font License.

@@ -3,6 +3,7 @@ import { kindOf, parseFile, dedupe } from './parse.js';
 import { compute, yearsIn, sample, fmt, hourName, MONTHS, DAYS, TAPS } from './stats.js';
 import { receiptLines, receiptCanvas, shareImage } from './receipt.js';
 import { Stage, spread } from './stage.js';
+import { Music } from './music.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -10,13 +11,28 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const few = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
 
+const music = new Music();
 let stage = null, events = [], years = [], s = null, demo = false, scenes = [], at = 0;
 try { stage = new Stage($('stage')); } catch (e) { console.warn('3D is unavailable, continuing without it', e); }
 
 function show(view) {
   document.body.dataset.view = view; scrollTo(0, 0);
   if (view === 'dash') stage?.stop(true); else stage?.start();
+  if (view === 'dash') scrollMix(); else if (view !== 'story') music.set({});
+  labelSound();
 }
+
+/* music: the story adds a layer at a time, and the dashboard fills out as you scroll */
+function storyMix(i, last) {
+  music.stopPrint();
+  music.set(i === last ? { chords: 1, bass: .8, melody: .5 } : { chords: 1, melody: i ? .9 : .5, bass: i ? 1 : 0, drums: i > 1 ? 1 : i ? .4 : 0 }, .8);
+  if (i === last) music.print(3);
+}
+function scrollMix() {
+  const f = Math.min(1, scrollY / Math.max(1, document.body.scrollHeight - innerHeight));
+  music.set({ chords: .7, melody: .25 + .4 * f, bass: Math.min(.7, f * 2), drums: Math.max(0, Math.min(.6, (f - .2) * 1.5)) }, 1.5);
+}
+function labelSound() { document.querySelectorAll('[data-sound]').forEach(b => { b.textContent = music.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', music.on); }); }
 function paint(bg, fg) {
   const st = document.documentElement.style; st.setProperty('--bg', bg); st.setProperty('--fg', fg);
   if (stage) stage.label = fg;
@@ -101,7 +117,7 @@ function play() {
 }
 function scene(i) {
   if (i < 0) return; if (i >= scenes.length) return openDash();
-  at = i; const c = scenes[i]; paint(c.bg, c.fg); if (stage) { stage.label = c.fg; c.act(stage); }
+  at = i; storyMix(i, scenes.length - 1); const c = scenes[i]; paint(c.bg, c.fg); if (stage) { stage.label = c.fg; c.act(stage); }
   const longest = Math.max(...c.title.split(' ').map(w => w.length)); // long usernames shrink instead of breaking
   $('say').innerHTML = `<h2 style="--fit:${Math.min(1, 10.5 / longest)}">${c.title.split(' ').map((w, k) => `<span style="--i:${k}">${esc(w)}</span>`).join(' ')}</h2><p>${esc(c.text)}</p>`;
   [...$('ticks').children].forEach((t, k) => t.classList.toggle('on', k <= i));
@@ -126,7 +142,7 @@ function openDash() {
   $('dash').innerHTML = `
   <section class="top">
     <div class="bar"><b>Receipts</b><div>${years.slice(0, 8).map(y => `<button data-year="${y.year}" class="${y.year === s.year ? 'on' : ''}" aria-pressed="${y.year === s.year}">${y.year}</button>`).join('')}</div>
-    <div><button data-do="replay">Replay story</button><button data-do="share">Get receipt</button><button data-do="new">New file</button></div></div>
+    <div><button data-sound></button><button data-do="replay">Replay story</button><button data-do="share">Get receipt</button><button data-do="new">New file</button></div></div>
     <h1>${few(s.total, 'tap')}, ${few(s.activeDays, 'active day')}</h1>
     <p>${demo ? 'This is sample data with made-up accounts. ' : ''}You were ${esc(s.type.name)}. ${esc(s.type.why)}</p>
     <dl class="facts">${Object.entries(TAPS).filter(([k]) => b[k]).map(([k, n]) => `<div><dt>${n}</dt><dd>${fmt(b[k])}</dd></div>`).join('')}</dl>
@@ -158,7 +174,11 @@ async function drawShare() {
 
 /* events */
 $('file').addEventListener('change', e => { open(e.target.files); e.target.value = ''; });
-$('demo').addEventListener('click', () => begin(sample(), true));
+$('demo').addEventListener('click', () => { music.wake(); begin(sample(), true); });
+$('file').addEventListener('click', () => music.wake());
+document.addEventListener('click', e => { if (e.target.closest('[data-sound]')) { music.toggle(); labelSound(); } else if (music.ctx?.state === 'suspended') music.ctx.resume(); });
+addEventListener('scroll', () => { if (document.body.dataset.view === 'dash') scrollMix(); }, { passive: true });
+document.addEventListener('visibilitychange', () => document.hidden ? music.ctx?.suspend() : music.ctx?.resume());
 $('next').addEventListener('click', () => scene(at + 1)); $('back').addEventListener('click', () => scene(at - 1)); $('skip').addEventListener('click', openDash);
 addEventListener('keydown', e => { if (document.body.dataset.view !== 'story') return; if (e.key === 'ArrowRight') scene(at + 1); if (e.key === 'ArrowLeft') scene(at - 1); });
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });

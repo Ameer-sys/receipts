@@ -47,7 +47,9 @@ progress::-webkit-progress-bar { background: #ffffff40; } progress::-webkit-prog
 #story header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 #ticks { display: flex; gap: 5px; flex: 0 0 100%; }
 #ticks i { flex: 1; height: 5px; border-radius: 2px; background: currentColor; opacity: .28; } #ticks i.on { opacity: 1; }
-#skip { background: none; border: 0; min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: 4px; margin-left: auto; }
+#skip, .sound { background: none; border: 0; min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: 4px; }
+#story .sound { margin-left: auto; margin-right: 20px; }
+@media (max-width: 420px) { #skip, #story .sound, #tag { font-size: 15px; } #story .sound { margin-right: 14px; } }
 #tag { font-size: 15px; }
 #say { max-width: 540px; padding-top: clamp(4px, 5vh, 70px); pointer-events: none; }
 #say h2 { font-size: calc(clamp(32px, 5.4vw, 74px) * var(--fit, 1)); overflow-wrap: anywhere; }
