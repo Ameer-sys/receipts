@@ -1,0 +1,33 @@
+# Receipts
+
+Your Instagram year, itemized. Drop in the data export Instagram gives you and get a 3D story, a dashboard and a printed receipt to share.
+
+Everything runs in the browser. The ZIP is read on your device, only the needed JSON files are opened, messages are never opened, and a Content Security Policy (`connect-src 'none'`) stops the page from sending data anywhere.
+
+## Run it
+
+```
+python3 -m http.server 8000
+```
+
+Open http://localhost:8000. There is no build step, so Vercel and GitHub Pages can serve the folder as it is.
+
+## Test it
+
+```
+python3 test/make_fixture.py /tmp/fixture.zip
+node --test test/parse.test.mjs
+```
+
+## How it fits together
+
+| File | Job |
+| --- | --- |
+| `js/zip.js` | Reads single files out of a ZIP of any size without loading the rest |
+| `js/parse.js` | Turns both of Instagram's JSON layouts into one list of events |
+| `js/stats.js` | Every count, the customer types and the roasts |
+| `js/stage.js` | The 3D printer and the 365 day tiles (three.js) |
+| `js/receipt.js` | Draws the receipt for the printer and the share image |
+| `js/app.js` | Screens, story and dashboard |
+
+Not affiliated with Instagram or Meta. three.js is MIT licensed; the fonts (Dela Gothic One, Familjen Grotesk, DotGothic16) use the SIL Open Font License.
