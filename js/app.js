@@ -18,19 +18,18 @@ try { stage = new Stage($('stage')); } catch (e) { console.warn('3D is unavailab
 function show(view) {
   document.body.dataset.view = view; scrollTo(0, 0);
   if (view === 'dash') stage?.stop(true); else stage?.start();
-  if (view === 'dash') scrollMix(); else if (view !== 'story') music.set({});
+  if (view === 'dash') { music.play(''); scrollMix(); } else if (view !== 'story') music.set({});
   labelSound();
 }
 
-/* music: the story adds a layer at a time, and the dashboard fills out as you scroll */
-function storyMix(i, last) {
-  music.stopPrint();
-  music.set(i === last ? { chords: 1, bass: .8, melody: .5 } : { chords: 1, melody: i ? .9 : .5, bass: i ? 1 : 0, drums: i > 1 ? 1 : i ? .4 : 0 }, .8);
-  if (i === last) music.print(3);
+/* music: the band plays throughout and leans in as the story goes on or the dashboard scrolls */
+function storyMix(i) {
+  music.play(scenes[i].sound);
+  music.set({ chords: 1, bass: i ? 1 : .6, drums: Math.min(1, .35 + i * .33), melody: Math.min(1, i * .45) }, 2.4);
 }
 function scrollMix() {
   const f = Math.min(1, scrollY / Math.max(1, document.body.scrollHeight - innerHeight));
-  music.set({ chords: .7, melody: .25 + .4 * f, bass: Math.min(.7, f * 2), drums: Math.max(0, Math.min(.6, (f - .2) * 1.5)) }, 1.5);
+  music.set({ chords: .7, melody: .25 + .4 * f, bass: .35 + .35 * f, drums: .15 + .45 * f }, 1.5);
 }
 function labelSound() { document.querySelectorAll('[data-sound]').forEach(b => { b.textContent = music.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', music.on); }); }
 function paint(bg, fg) {
@@ -93,21 +92,21 @@ function pickYear(y) { s = compute(events, y); }
 
 /* story */
 function buildScenes() {
-  const b = s.by, out = [], add = (bg, fg, title, text, act) => out.push({ bg, fg, title, text, act });
-  add('#2b2ff2', '#fff', `You tapped ${few(s.total, 'time')} in ${s.year}`, 'Likes, comments, saves, stories and posts, all counted. Each tile is one day. Taller means busier.', g => g.calendar(s));
+  const b = s.by, out = [], add = (bg, fg, title, text, act, sound) => out.push({ bg, fg, title, text, act, sound });
+  add('#2b2ff2', '#fff', `You tapped ${few(s.total, 'time')} in ${s.year}`, 'Likes, comments, saves, stories and posts, all counted. Each tile is one day. Taller means busier.', g => g.calendar(s), 'calendar');
   const perMonth = MONTHS.map((_, m) => s.days.filter(d => d.m === m).map(d => d.n));
   add('#ff8fc4', '#1b1a5e', `${MONTHS[s.topMonth]} was your biggest month`, `${few(s.months[s.topMonth], 'tap')}, which is ${pct(s.months[s.topMonth], s.total)}% of your whole year.`,
-    g => g.towers(perMonth, { gap: .78, names: MONTHS.map(m => m[0]), hi: s.topMonth }));
-  add('#5b5eff', '#fff', `Your thumb peaks at ${hourName(s.topHour)}`, s.night ? `${few(s.night, 'tap')} came between midnight and 5 a.m. Those are the dark tiles.` : 'Not one tap between midnight and 5 a.m. Suspiciously healthy.', g => g.clock(s));
+    g => g.towers(perMonth, { gap: .78, names: MONTHS.map(m => m[0]), hi: s.topMonth }), 'towers');
+  add('#5b5eff', '#fff', `Your thumb peaks at ${hourName(s.topHour)}`, s.night ? `${few(s.night, 'tap')} came between midnight and 5 a.m. Those are the dark tiles.` : 'Not one tap between midnight and 5 a.m. Suspiciously healthy.', g => g.clock(s), 'clock');
   const top = s.accounts.slice(0, 5);
   if (top.length) add('#2b2ff2', '#fff', `@${top[0].name} got the most of you`, `${few(top[0].n, 'tap')} across likes, story likes, saves and comments.` + (top[1] ? ` Next was @${top[1].name} with ${fmt(top[1].n)}.` : ''),
-    g => g.towers(spread(top.map(a => a.n), s.days.length).map(n => Array(n).fill(1)), { gap: 1.7, w: 1.2, names: top.map(a => fmt(a.n)), hi: 0, height: 5.6 }));
-  if (b.save) { const th = s.themes[0]; add('#ff8fc4', '#1b1a5e', `You saved ${few(b.save, 'post')} for later`, th ? `${fmt(th.n)} look like ${th.name.toLowerCase()}, going by their captions. Those are the yellow layers.` : 'Later has yet to be scheduled.', g => g.stack(s, th ? th.n / b.save : 0)); }
+    g => g.towers(spread(top.map(a => a.n), s.days.length).map(n => Array(n).fill(1)), { gap: 1.7, w: 1.2, names: top.map(a => fmt(a.n)), hi: 0, height: 5.6 }), 'top');
+  if (b.save) { const th = s.themes[0]; add('#ff8fc4', '#1b1a5e', `You saved ${few(b.save, 'post')} for later`, th ? `${fmt(th.n)} look like ${th.name.toLowerCase()}, going by their captions. Those are the yellow layers.` : 'Later has yet to be scheduled.', g => g.stack(s, th ? th.n / b.save : 0), 'stack'); }
   if (b.comment) { const e = s.emoji[0]; add('#5b5eff', '#fff', e ? `Your signature is ${e.name}` : `You left ${few(b.comment, 'comment')}`, e ? `Used ${few(e.n, 'time')} across ${few(b.comment, 'comment')}.` : `They averaged ${Math.round(s.avgComment)} characters. Brief, but present.`,
-    g => g.shape((c, S) => { c.beginPath(); c.ellipse(S / 2, S * .43, S * .47, S * .34, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(S * .2, S * .62); c.lineTo(S * .14, S * .95); c.lineTo(S * .5, S * .72); c.fill(); })); }
-  if (s.streak.len > 2) { const a = s.days[s.streak.from], z = s.days[s.streak.from + s.streak.len - 1]; add('#2b2ff2', '#fff', `${s.streak.len} days without missing one`, `Your longest streak ran from ${MONTHS[a.m]} ${a.d} to ${MONTHS[z.m]} ${z.d}.`, g => g.spiral(s)); }
-  add('#ff8fc4', '#1b1a5e', s.type.name, s.type.why, g => g.orbit());
-  add('#2b2ff2', '#fff', 'Your total comes to', s.roasts[0], g => { g.till(true); g.print(receiptCanvas(receiptLines(s, { sample: demo }), 768), { speed: 3.4 }); });
+    g => g.shape((c, S) => { c.beginPath(); c.ellipse(S / 2, S * .43, S * .47, S * .34, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(S * .2, S * .62); c.lineTo(S * .14, S * .95); c.lineTo(S * .5, S * .72); c.fill(); }), 'blocks'); }
+  if (s.streak.len > 2) { const a = s.days[s.streak.from], z = s.days[s.streak.from + s.streak.len - 1]; add('#2b2ff2', '#fff', `${s.streak.len} days without missing one`, `Your longest streak ran from ${MONTHS[a.m]} ${a.d} to ${MONTHS[z.m]} ${z.d}.`, g => g.spiral(s), 'spiral'); }
+  add('#ff8fc4', '#1b1a5e', s.type.name, s.type.why, g => g.orbit(), 'blocks');
+  add('#2b2ff2', '#fff', 'Your total comes to', s.roasts[0], g => { g.till(true); g.print(receiptCanvas(receiptLines(s, { sample: demo }), 768), { speed: 3.4 }); }, 'receipt');
   return out;
 }
 function play() {
@@ -117,7 +116,7 @@ function play() {
 }
 function scene(i) {
   if (i < 0) return; if (i >= scenes.length) return openDash();
-  at = i; storyMix(i, scenes.length - 1); const c = scenes[i]; paint(c.bg, c.fg); if (stage) { stage.label = c.fg; c.act(stage); }
+  at = i; storyMix(i); const c = scenes[i]; paint(c.bg, c.fg); if (stage) { stage.label = c.fg; c.act(stage); }
   const longest = Math.max(...c.title.split(' ').map(w => w.length)); // long usernames shrink instead of breaking
   $('say').innerHTML = `<h2 style="--fit:${Math.min(1, 10.5 / longest)}">${c.title.split(' ').map((w, k) => `<span style="--i:${k}">${esc(w)}</span>`).join(' ')}</h2><p>${esc(c.text)}</p>`;
   [...$('ticks').children].forEach((t, k) => t.classList.toggle('on', k <= i));
