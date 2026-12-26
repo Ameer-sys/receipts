@@ -96,16 +96,16 @@ function buildScenes() {
   add('#2b2ff2', '#fff', `You tapped ${few(s.total, 'time')} in ${s.year}`, 'Likes, comments, saves, stories and posts, all counted. Each tile is one day. Taller means busier.', g => g.calendar(s), 'calendar');
   const perMonth = MONTHS.map((_, m) => s.days.filter(d => d.m === m).map(d => d.n));
   add('#ff8fc4', '#1b1a5e', `${MONTHS[s.topMonth]} was your biggest month`, `${few(s.months[s.topMonth], 'tap')}, which is ${pct(s.months[s.topMonth], s.total)}% of your whole year.`,
-    g => g.towers(perMonth, { gap: .78, names: MONTHS.map(m => m[0]), hi: s.topMonth }), 'towers');
-  add('#5b5eff', '#fff', `Your thumb peaks at ${hourName(s.topHour)}`, s.night ? `${few(s.night, 'tap')} came between midnight and 5 a.m. Those are the dark tiles.` : 'Not one tap between midnight and 5 a.m. Suspiciously healthy.', g => g.clock(s), 'clock');
+    g => g.towers(perMonth, { gap: .78, names: MONTHS.map(m => m[0]), hi: s.topMonth }));
+  add('#5b5eff', '#fff', `Your thumb peaks at ${hourName(s.topHour)}`, s.night ? `${few(s.night, 'tap')} came between midnight and 5 a.m. Those are the dark tiles.` : 'Not one tap between midnight and 5 a.m. Suspiciously healthy.', g => g.clock(s));
   const top = s.accounts.slice(0, 5);
   if (top.length) add('#2b2ff2', '#fff', `@${top[0].name} got the most of you`, `${few(top[0].n, 'tap')} across likes, story likes, saves and comments.` + (top[1] ? ` Next was @${top[1].name} with ${fmt(top[1].n)}.` : ''),
-    g => g.towers(spread(top.map(a => a.n), s.days.length).map(n => Array(n).fill(1)), { gap: 1.7, w: 1.2, names: top.map(a => fmt(a.n)), hi: 0, height: 5.6 }), 'top');
-  if (b.save) { const th = s.themes[0]; add('#ff8fc4', '#1b1a5e', `You saved ${few(b.save, 'post')} for later`, th ? `${fmt(th.n)} look like ${th.name.toLowerCase()}, going by their captions. Those are the yellow layers.` : 'Later has yet to be scheduled.', g => g.stack(s, th ? th.n / b.save : 0), 'stack'); }
+    g => g.towers(spread(top.map(a => a.n), s.days.length).map(n => Array(n).fill(1)), { gap: 1.7, w: 1.2, names: top.map(a => fmt(a.n)), hi: 0, height: 5.6 }));
+  if (b.save) { const th = s.themes[0]; add('#ff8fc4', '#1b1a5e', `You saved ${few(b.save, 'post')} for later`, th ? `${fmt(th.n)} look like ${th.name.toLowerCase()}, going by their captions. Those are the yellow layers.` : 'Later has yet to be scheduled.', g => g.stack(s, th ? th.n / b.save : 0)); }
   if (b.comment) { const e = s.emoji[0]; add('#5b5eff', '#fff', e ? `Your signature is ${e.name}` : `You left ${few(b.comment, 'comment')}`, e ? `Used ${few(e.n, 'time')} across ${few(b.comment, 'comment')}.` : `They averaged ${Math.round(s.avgComment)} characters. Brief, but present.`,
-    g => g.shape((c, S) => { c.beginPath(); c.ellipse(S / 2, S * .43, S * .47, S * .34, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(S * .2, S * .62); c.lineTo(S * .14, S * .95); c.lineTo(S * .5, S * .72); c.fill(); }), 'blocks'); }
-  if (s.streak.len > 2) { const a = s.days[s.streak.from], z = s.days[s.streak.from + s.streak.len - 1]; add('#2b2ff2', '#fff', `${s.streak.len} days without missing one`, `Your longest streak ran from ${MONTHS[a.m]} ${a.d} to ${MONTHS[z.m]} ${z.d}.`, g => g.spiral(s), 'spiral'); }
-  add('#ff8fc4', '#1b1a5e', s.type.name, s.type.why, g => g.orbit(), 'blocks');
+    g => g.shape((c, S) => { c.beginPath(); c.ellipse(S / 2, S * .43, S * .47, S * .34, 0, 0, 7); c.fill(); c.beginPath(); c.moveTo(S * .2, S * .62); c.lineTo(S * .14, S * .95); c.lineTo(S * .5, S * .72); c.fill(); })); }
+  if (s.streak.len > 2) { const a = s.days[s.streak.from], z = s.days[s.streak.from + s.streak.len - 1]; add('#2b2ff2', '#fff', `${s.streak.len} days without missing one`, `Your longest streak ran from ${MONTHS[a.m]} ${a.d} to ${MONTHS[z.m]} ${z.d}.`, g => g.spiral(s)); }
+  add('#ff8fc4', '#1b1a5e', s.type.name, s.type.why, g => g.orbit());
   add('#2b2ff2', '#fff', 'Your total comes to', s.roasts[0], g => { g.till(true); g.print(receiptCanvas(receiptLines(s, { sample: demo }), 768), { speed: 3.4 }); }, 'receipt');
   return out;
 }
