@@ -3,12 +3,20 @@ import { MONTHS, TAPS, fmt, hourName } from './stats.js';
 
 const INK = '#1b1a5e';
 
-export function receiptLines(s, { names = false, sample = false } = {}) {
+// Worked out from the year's counts, so two people never share one by accident and yours never changes.
+function serial(s) {
+  let h = 2166136261; for (const n of [s.year, ...s.days.map(d => d.n), ...Object.values(s.by)]) h = Math.imul(h ^ n, 16777619) >>> 0;
+  const t = String(h % 1e8).padStart(8, '0'); return t.slice(0, 4) + '-' + t.slice(4);
+}
+
+export function receiptLines(s, { names = false, sample = false, who = '' } = {}) {
   const lastDay = s.days[s.last];
   const top = s.accounts[0];
   return [
     { big: 'RECEIPTS' },
+    ...(who ? [{ name: who }] : []),
     { mid: 'your Instagram year, itemized' },
+    { mid: 'Receipt no. ' + serial(s) },
     { mid: `Jan 1 to ${MONTHS[lastDay.m].slice(0, 3)} ${lastDay.d}, ${s.year}` },
     ...(sample ? [{ mid: '* sample data *' }] : []),
     { rule: 1 },
@@ -28,6 +36,7 @@ export function receiptLines(s, { names = false, sample = false } = {}) {
     { rule: 1 },
     { bars: s.months },
     { mid: 'thank you for scrolling' },
+    { mid: 'ameer-sys.github.io/receipts' },
   ];
 }
 
@@ -39,6 +48,7 @@ export function drawReceipt(ctx, W, lines, paint = true) {
   const fit = (t, px, font) => { ctx.font = font(px); while (ctx.measureText(t).width > W - pad * 2 && px > 14) ctx.font = font(--px); return px; };
   for (const n of lines) {
     if (n.big) { fit(n.big, 74, p => `${p * u}px "Dela Gothic One", sans-serif`); put(n.big, W / 2, 'center'); y += 92 * u; }
+    else if (n.name) { const p = fit(n.name, 40, p => `700 ${p * u}px "Familjen Grotesk", sans-serif`); put(n.name, W / 2, 'center'); y += (p + 14) * u; }
     else if (n.type) { const p = fit(n.type, 46, p => `${p * u}px "Dela Gothic One", sans-serif`); put(n.type, W / 2, 'center'); y += (p + 18) * u; }
     else if (n.mid) { fit(n.mid, 26, dot); put(n.mid, W / 2, 'center'); y += 36 * u; }
     else if (n.l) {

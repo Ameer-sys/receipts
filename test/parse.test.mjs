@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openAsBlob } from 'node:fs';
 import { listZip, readEntry } from '../js/zip.js';
-import { kindOf, parseFile, dedupe } from '../js/parse.js';
+import { kindOf, parseFile, dedupe, ownerFromName } from '../js/parse.js';
 import { compute, sample, yearsIn } from '../js/stats.js';
 
 const blob = await openAsBlob(process.env.FIXTURE || '/tmp/fixture.zip');
@@ -22,6 +22,15 @@ test('both layouts are counted', () => {
   assert.ok(s.accounts.some(a => a.name === 'test.gamma'));
   assert.deepEqual(s.emoji[0], { name: '🔥', n: 6 });
   assert.deepEqual(s.oneWay, ['f2']);
+});
+test('hashtags are never counted as accounts', () => {
+  const s = compute(all, 2026);
+  assert.ok(!s.accounts.some(a => ['fyp', 'anime'].includes(a.name)));
+  assert.deepEqual(s.tags, [{ name: 'anime', n: 20 }]);
+});
+test('the owner comes from the file name', () => {
+  assert.equal(ownerFromName('instagram-some.user_1-2026-12-28-aB3xYz.zip'), '@some.user_1');
+  assert.equal(ownerFromName('export.zip'), '');
 });
 test('totals agree with each other', () => {
   const ev = sample(), s = compute(ev, yearsIn(ev)[0].year), sum = a => a.reduce((x, y) => x + y, 0);

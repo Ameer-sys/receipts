@@ -7,6 +7,7 @@ A = "your_instagram_activity/"
 new_like = lambda i, u: {"timestamp": T + i * 86400, "media": [], "fbid": str(i), "label_values": [
     {"label": "URL", "value": f"https://www.instagram.com/p/N{i}/", "href": f"https://www.instagram.com/p/N{i}/"},
     {"label": "Caption", "value": moji("Easy recipe, ingredients below 🍜")},
+    {"title": "Hashtags", "dict": [{"title": "", "dict": [{"label": "Name", "value": t}]} for t in ("fyp", "anime")]},
     {"title": "Owner", "dict": [{"title": "", "dict": [{"label": "URL", "value": "https://example.com/bio"}, {"label": "Name", "value": "Test"}, {"label": "Username", "value": u}]}]}]}
 files = {
     A + "likes/liked_posts.json": [new_like(i, "test.alpha") for i in range(20)],

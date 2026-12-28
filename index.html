@@ -23,6 +23,7 @@
       <label class="btn main" for="file">Choose your ZIP</label>
       <input id="file" type="file" multiple accept=".zip,.json,application/zip,application/json">
       <button class="btn" id="demo">Try sample data</button>
+      <button class="btn" id="resume" hidden>Back to my year</button>
     </div>
     <p class="small">Read on your device, never uploaded. Not affiliated with Instagram or Meta.</p>
     <p id="error" role="alert" hidden></p>
@@ -49,22 +50,30 @@
 </main>
 
 <section id="reading" aria-live="polite">
+  <button class="brand" data-home>Receipts</button>
   <h2>Reading your export</h2>
   <p id="readfile">Opening the ZIP</p>
   <progress id="bar" max="1" value="0"></progress>
 </section>
 
 <section id="story" aria-label="Your year as a story">
-  <header><div id="ticks"></div><span id="tag"></span><button class="sound" data-sound></button><button id="skip">Skip to dashboard</button></header>
+  <header>
+    <div id="ticks"></div>
+    <button class="brand" data-home aria-label="Receipts, back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg><span>Receipts</span></button>
+    <button class="icon" data-sound></button>
+    <button id="skip">Skip to dashboard</button>
+  </header>
   <div id="say" aria-live="polite"></div>
+  <div id="chip" role="status" hidden></div>
   <nav><button class="btn" id="back">Back</button><button class="btn main" id="next">Next</button></nav>
 </section>
 
 <main id="dash"></main>
 
 <dialog id="share">
-  <form method="dialog"><h2>Your receipt</h2><button aria-label="Close" class="x">Close</button></form>
+  <form method="dialog"><h2>Your receipt</h2><button class="x">Done</button></form>
   <img id="shot" alt="Your year as a printed receipt">
+  <label class="field" for="who">Name on the receipt<input id="who" maxlength="30" placeholder="@yourusername" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <label class="check"><input type="checkbox" id="names"> Show my top account's name</label>
   <a class="btn main" id="save" download="my-receipt.png">Save image</a>
   <p class="small">On a phone you can also press and hold the image to save it.</p>

@@ -4,6 +4,8 @@
 
 Your Instagram year, itemized. Drop in the data export Instagram gives you and get a 3D story, a dashboard and a printed receipt to share.
 
+Tap any tile or bar to see what is behind it. The receipt carries your name and its own number.
+
 Everything runs in the browser. The ZIP is read on your device, only the needed JSON files are opened, messages are never opened, and a Content Security Policy (`connect-src 'none'`) stops the page from sending data anywhere.
 
 ## Run it

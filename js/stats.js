@@ -14,6 +14,15 @@ const THEMES = {
   Memes: /\b(memes?|funny|pov|relatable|lmao|lol)\b/i,
 };
 
+// tags people add for reach, which say nothing about the post
+const GENERIC = /^(f+y+p*.*|for ?you.*|viral.*|explore.*|reels?.*|trend.*|insta.*|follow.*|like.*|love|video|xyzbca|edit|edits|capcut.*|contentcreator|creator|share)$/i;
+
+// What sits behind one bar or one day: used when someone taps a chart.
+export function detail(list) {
+  const kinds = rank(list.map(e => e.k)), who = rank(list.filter(e => e.k !== 'clike').map(e => e.u));
+  return { n: list.length, kind: kinds[0] && TAPS[kinds[0].name].toLowerCase(), kindN: kinds[0]?.n || 0, who: who[0] && who[0].n > 1 ? who[0] : null };
+}
+
 export const fmt = n => Math.round(n).toLocaleString('en-US');
 export const hourName = h => `${h % 12 || 12} ${h < 12 ? 'a.m.' : 'p.m.'}`;
 const plural = (n, one, many = one + 's') => `${fmt(n)} ${n === 1 ? one : many}`;
@@ -75,8 +84,9 @@ export function compute(all, year) {
   const back = new Set(followers.map(e => e.u));
   const oneWay = fullLists ? following.filter(e => e.u && !back.has(e.u)).map(e => e.u).sort() : null;
 
+  const tags = rank(ev.flatMap(e => e.tags || [])).filter(t => !GENERIC.test(t.name));
   const s = {
-    year, total, by, months, hours, week, days, last, first, topDay, streak, night, accounts, savedFrom, themes, captions, emoji,
+    ev, tags, themeOf: THEMES, year, total, by, months, hours, week, days, last, first, topDay, streak, night, accounts, savedFrom, themes, captions, emoji,
     topMonth: most(months), topHour: most(hours), topWeekday: most(week),
     activeDays: days.filter(d => d.n).length,
     avgComment: comments.length ? comments.reduce((a, c) => a + c.text.length, 0) / comments.length : 0,
@@ -126,6 +136,7 @@ export function sample() {
   const end = Math.min(+now, +new Date(year + 1, 0, 1)), out = [];
   const users = ['demo.noodle.club', 'sample_lofi_desk', 'demo.night.drives', 'sample_frame_lab', 'demo.court.vision', 'sample_plant_shop', 'demo_pixel_cat', 'sample.city.walks', 'demo_tiny_kitchen', 'sample_guitar_loops'];
   const caps = ['Easy 15 minute recipe, ingredients below', 'High protein cooking for the week', 'Try this workout: 4 sets of 12 reps', 'Hidden gems and things to do in Lisbon', 'Desk setup tour', 'Python tricks every developer should know', 'pov: you said one more episode', ''];
+  const TAGS = ['anime', 'cooking', 'football', 'guitar', 'fyp', 'streetwear', 'coding', 'travel'];
   const say = ['no way 😭😭', 'this is so good 🔥', 'clean!! 🔥🔥', 'need this recipe 😭', 'congrats 👏', 'the lighting is unreal', 'W 🔥', 'okay this is actually me 😭'];
   const mood = [.7, .6, .8, .75, .9, 1, 1.1, 1.2, .8, 1.9, 1.2, 1.3], pick = a => a[Math.floor(r() ** 1.8 * a.length)];
   for (let d = new Date(year, 0, 1); +d < end; d.setDate(d.getDate() + 1)) {
@@ -134,7 +145,7 @@ export function sample() {
       const h = r() < .3 ? Math.floor(r() * 4) : r() < .6 ? 18 + Math.floor(r() * 6) : 8 + Math.floor(r() * 10);
       const x = r(), k = x < .62 ? 'like' : x < .79 ? 'story' : x < .9 ? 'save' : x < .95 ? 'clike' : x < .985 ? 'comment' : x < .99 ? 'post' : 'mystory';
       const t = +new Date(year, d.getMonth(), d.getDate(), h, Math.floor(r() * 60));
-      if (t < end) out.push({ k, t, u: /post|mystory|clike/.test(k) ? '' : pick(users), url: '', text: k === 'save' ? pick(caps) : k === 'comment' ? pick(say) : '' });
+      if (t < end) out.push({ k, t, u: /post|mystory|clike/.test(k) ? '' : pick(users), url: '', tags: /like|save/.test(k) && r() < .4 ? [pick(TAGS)] : [], text: k === 'save' ? pick(caps) : k === 'comment' ? pick(say) : '' });
     }
   }
   return out;
