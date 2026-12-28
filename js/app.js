@@ -1,4 +1,4 @@
-import { listZip, readEntry } from './zip.js';
+import { listZip, readEntry, MAX_TEXT } from './zip.js';
 import { kindOf, parseFile, dedupe, ownerFromName } from './parse.js';
 import { compute, detail, yearsIn, sample, fmt, hourName, MONTHS, DAYS, TAPS } from './stats.js';
 import { receiptLines, receiptCanvas, shareImage } from './receipt.js';
@@ -15,8 +15,9 @@ const music = new Music();
 let stage = null, events = [], years = [], s = null, demo = false, scenes = [], at = 0;
 try { stage = new Stage($('stage')); } catch (e) { console.warn('3D is unavailable, continuing without it', e); }
 
-let who = '';
+let who = '', reading = 0;
 function show(view) {
+  if (view !== 'reading') reading++; // leaving retires any import still running
   document.body.dataset.view = view; scrollTo(0, 0); $('chip').hidden = true;
   if (view === 'dash') stage?.stop(true); else stage?.start();
   if (view === 'dash') { music.play(''); scrollMix(); } else if (view !== 'story') music.set({});
@@ -83,11 +84,12 @@ function fail(k) { show('home'); paint('#2b2ff2', '#fff'); $('error').textConten
 async function open(files) {
   files = [...files]; if (!files.length) return;
   $('error').hidden = true; $('bar').value = 0; $('readfile').textContent = 'Opening the ZIP'; show('reading');
+  const mine = ++reading, stale = () => mine !== reading;
   const jobs = []; let html = false, zips = 0;
   try {
     for (const f of files) {
       const path = f.webkitRelativePath || f.name;
-      if (/\.json$/i.test(path)) { const k = kindOf(path); if (k) jobs.push({ k, name: path, size: f.size, read: () => f.text() }); continue; }
+      if (/\.json$/i.test(path)) { const k = kindOf(path); if (k) jobs.push({ k, name: path, size: f.size, read: () => { if (f.size > MAX_TEXT) throw new Error('entry-too-big'); return f.text(); } }); continue; }
       if (!/\.zip$/i.test(path) && !/zip/.test(f.type)) continue;
       zips++;
       if (!('DecompressionStream' in window)) return fail('old');
@@ -96,19 +98,23 @@ async function open(files) {
         if (/(liked_posts|saved_posts|followers_1|post_comments_1)\.html$/.test(e.name)) html = true;
       }
     }
-  } catch (e) { console.warn(e); return fail('zip'); }
+  } catch (e) { console.warn(e); return stale() ? undefined : fail('zip'); }
+  if (stale()) return;
   if (!jobs.length) return fail(html ? 'html' : zips ? 'none' : 'type');
 
   const all = [], total = jobs.reduce((a, j) => a + j.size, 0) || 1; let done = 0, broken = 0;
   for (const j of jobs) {
     $('readfile').textContent = j.name.split('/').pop();
     await pause(90); // lets the file name paint before a long parse
+    if (stale()) return;
     try { for (const e of parseFile(j.k, JSON.parse(await j.read()))) all.push(e); } catch (e) { broken++; console.warn('Skipped', j.name, e); }
     done += j.size; $('bar').value = done / total;
   }
+  if (stale()) return;
   const clean = dedupe(all);
   if (!yearsIn(clean).length) return fail('none');
-  who = files.map(f => ownerFromName(f.name)).find(Boolean) || ''; await pause(350); begin(clean, false, broken);
+  await pause(350); if (stale()) return;
+  who = files.map(f => ownerFromName(f.name)).find(Boolean) || ''; begin(clean, false, broken);
 }
 
 function begin(list, isDemo, broken = 0) {
@@ -116,7 +122,7 @@ function begin(list, isDemo, broken = 0) {
   const most = Math.max(...years.map(y => y.n));
   pickYear((years.find(y => y.n >= Math.min(50, most)) || years[0]).year); play();
 }
-function pickYear(y) { s = compute(events, y); }
+function pickYear(y) { s = compute(events, y, !!years.broken); }
 
 /* words for whatever was tapped */
 const dayName = d => `${DAYS[d.w]}, ${MONTHS[d.m]} ${d.d}`;
@@ -210,13 +216,13 @@ function openDash() {
     return `<div><h3>${name}</h3><div class="cal">${ds.map((d, k) => `<button data-i="${d.i}" class="${shade(d.n)}${d.i > s.last ? ' none' : ''}${d.i === topI ? ' sel' : ''}" aria-label="${dayName(d)}: ${few(d.n, 'tap')}"${k ? '' : ` style="grid-column:${d.w + 1}"`} tabindex="${d.i === topI ? 0 : -1}"></button>`).join('')}</div></div>`; }).join('');
   const people = [
     s.newFollowers && [s.newFollowers, 'followed you this year and stayed'], s.newFollowing && [s.newFollowing, 'you followed this year and kept'],
-    s.oneWay && [s.oneWay.length, "you follow who don't follow back"]].filter(Boolean);
+    s.oneWay && [s.oneWay.length, "you follow who aren't in your follower list"]].filter(Boolean);
   const name = who && !demo ? esc(who) : '';
 
   $('dash').innerHTML = `
   <section class="top">
     <div class="bar"><button class="brand" data-home aria-label="Receipts, back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg>Receipts</button><button class="icon" data-sound></button>
-    ${years.length > 1 ? `<div>${years.slice(0, 8).map(y => `<button data-year="${y.year}" class="${y.year === s.year ? 'on' : ''}" aria-pressed="${y.year === s.year}">${y.year}</button>`).join('')}</div>` : ''}
+    ${years.length > 1 ? `<div>${years.map(y => `<button data-year="${y.year}" class="${y.year === s.year ? 'on' : ''}" aria-pressed="${y.year === s.year}">${y.year}</button>`).join('')}</div>` : ''}
     <div><button data-do="share" class="on">Share receipt</button><button data-do="replay">Replay story</button><button data-do="new">${demo ? 'Use my data' : 'New file'}</button></div></div>
     <h1>${name ? `${name} in ${s.year}: ` : ''}${few(s.total, 'tap')}</h1>
     <p>${demo ? 'This is sample data with made-up accounts. ' : ''}A tap is a like, comment, save, story like or post. You were active on ${few(s.activeDays, 'day')}, and you are ${esc(s.type.name)}. ${esc(s.type.why)}</p>
@@ -236,7 +242,7 @@ function openDash() {
   ${b.comment || people.length ? `<section class="band pinkb"><div class="two">
     ${b.comment ? `<div><h2>${few(b.comment, 'comment')} left</h2><p>They averaged ${few(Math.round(s.avgComment), 'character')}.${s.emoji.length ? ' Your most used emoji:' : ''}</p><div class="emo">${s.emoji.slice(0, 6).map(e => `<div><span style="--v:${e.n / s.emoji[0].n * 100}">${esc(e.name)}</span><b>${fmt(e.n)}</b></div>`).join('')}</div></div>` : ''}
     ${people.length ? `<div><h2>Your people</h2><p>From the follower lists in your export.</p><dl class="facts">${people.map(([n, t]) => `<div><dd>${fmt(n)}</dd><dt>${t}</dt></div>`).join('')}</dl>
-      ${s.oneWay?.length ? `<details><summary>Show who doesn't follow back</summary><ul class="names">${s.oneWay.map(u => `<li>@${esc(u)}</li>`).join('')}</ul></details>` : ''}</div>` : ''}</div></section>` : ''}
+      ${s.oneWay?.length ? `<details><summary>Show who isn't in your follower list</summary><ul class="names">${s.oneWay.map(u => `<li>@${esc(u)}</li>`).join('')}</ul></details>` : ''}</div>` : ''}</div></section>` : ''}
   <section class="band inkb"><h2>The fine print</h2><ul class="roasts">${s.roasts.map(r => `<li>${esc(r)}</li>`).join('')}</ul><button class="btn main" data-do="share">Share receipt</button></section>
   <section class="band foot"><p>Counts cover only what your export contains, and Instagram may leave some activity out. Times use this device's time zone. ${years.broken ? `${few(years.broken, 'file')} could not be read and ${years.broken === 1 ? 'was' : 'were'} skipped. ` : ''}Closing this page forgets everything. Not affiliated with Instagram or Meta.</p></section>`;
   show('dash'); pickDay(topI);
@@ -250,19 +256,21 @@ function pickDay(i, focus) {
 }
 
 let typing = 0, shotUrl = '', shot = null, drawn = 0;
+// the picture on screen no longer matches the choices, so it can't be saved or shared until it is redrawn
+function staleShare() { drawn++; clearTimeout(typing); shot = null; $('save').removeAttribute('href'); $('share').classList.add('busy'); }
 async function drawShare() {
-  const turn = ++drawn; clearTimeout(typing); shot = null;
+  staleShare(); const turn = drawn;
   const c = shareImage(s, { names: $('names').checked, sample: demo, who });
   const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (turn !== drawn) return; // a newer name won
   shot = new File([blob], 'my-receipt.png', { type: 'image/png' }); URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob);
-  $('shot').src = $('save').href = shotUrl;
+  $('shot').src = $('save').href = shotUrl; $('share').classList.remove('busy');
 }
 const canShare = !!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] });
 $('direct').hidden = !canShare; $('save').classList.toggle('main', !canShare);
 function openShare() { $('who').value = who; drawShare(); $('share').showModal(); }
 // the phone's own share sheet; image only, because some apps drop the picture when text comes with it
 $('direct').addEventListener('click', async () => {
-  if (!shot) await drawShare();
+  while (!shot) await drawShare();
   try { await navigator.share({ files: [shot] }); }
   catch (e) { if (e.name !== 'AbortError') $('sharenote').textContent = 'Sharing did not open here. Save the image, then post it from your photos.'; }
 });
@@ -282,7 +290,7 @@ addEventListener('dragover', e => { e.preventDefault(); document.body.classList.
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); open(e.dataTransfer.files); });
 $('names').addEventListener('change', drawShare);
-$('who').addEventListener('input', e => { who = e.target.value.trim(); shot = null; clearTimeout(typing); typing = setTimeout(drawShare, 250); });
+$('who').addEventListener('input', e => { who = e.target.value.trim(); staleShare(); typing = setTimeout(drawShare, 250); });
 
 const D = $('dash'); let sliding = null;
 D.addEventListener('pointerdown', e => { sliding = e.target.closest('.cols'); slide(e); });

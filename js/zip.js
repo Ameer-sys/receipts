@@ -2,6 +2,8 @@
 // It reads the file list from the end of the ZIP, then only the few JSON files asked for,
 // so a multi-gigabyte export full of photos and videos stays on disk.
 
+export const MAX_TEXT = 512 * 1024 * 1024, MAX_LIST = 256 * 1024 * 1024; // far beyond any real export
+
 const view = async (blob, from, to) => new DataView(await blob.slice(from, to).arrayBuffer());
 
 export async function listZip(blob) {
@@ -9,7 +11,11 @@ export async function listZip(blob) {
   const tail = await view(blob, tailStart, blob.size);
   let e = -1;
   for (let i = tail.byteLength - 22; i >= 0; i--) {
-    if (tail.getUint32(i, true) === 0x06054b50) { e = i; break; }
+    if (tail.getUint32(i, true) !== 0x06054b50) continue;
+    // The real record's comment runs exactly to the end of the file. A lookalike inside a comment does not.
+    const end = i + 22 + tail.getUint16(i + 20, true);
+    if (end === tail.byteLength) { e = i; break; }
+    if (e < 0 && end < tail.byteLength) e = i; // fallback for a file with stray bytes after the ZIP
   }
   if (e < 0) throw new Error('not-a-zip');
 
@@ -27,11 +33,15 @@ export async function listZip(blob) {
     offset = Number(z.getBigUint64(48, true));
   }
 
+  if (size === 0xffffffff || offset === 0xffffffff) throw new Error('zip64-record-missing');
+  if (size > MAX_LIST || offset + size > tailStart + e) throw new Error('bad-directory');
+
   const dir = await view(blob, offset, offset + size);
   const text = new TextDecoder();
   const out = [];
-  for (let p = 0, n = 0; n < count && p + 46 <= dir.byteLength; n++) {
-    if (dir.getUint32(p, true) !== 0x02014b50) break;
+  for (let p = 0, n = 0; n < count; n++) {
+    // Stopping early would look like a complete export with activity missing.
+    if (p + 46 > dir.byteLength || dir.getUint32(p, true) !== 0x02014b50) throw new Error('incomplete-directory');
     const nameLen = dir.getUint16(p + 28, true);
     const extraLen = dir.getUint16(p + 30, true);
     const noteLen = dir.getUint16(p + 32, true);
@@ -60,12 +70,17 @@ export async function listZip(blob) {
   return out;
 }
 
-export async function readEntry(blob, f) {
-  if (f.size > 512 * 1024 * 1024) throw new Error('entry-too-big'); // a text list this big is not a real export
+export async function readEntry(blob, f, max = MAX_TEXT) {
+  if (f.size > max || f.packed > max) throw new Error('entry-too-big');
   const head = await view(blob, f.at, f.at + 30);
   const start = f.at + 30 + head.getUint16(26, true) + head.getUint16(28, true);
   const data = blob.slice(start, start + f.packed);
   if (f.method === 0) return data.text();
   if (f.method !== 8) throw new Error('unsupported-compression');
-  return new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  // Count what really comes out, because a hostile ZIP can lie about its size.
+  let seen = 0;
+  const meter = new TransformStream({ transform(part, out) {
+    seen += part.byteLength; if (seen > max) throw new Error('entry-too-big'); out.enqueue(part);
+  } });
+  return new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw')).pipeThrough(meter)).text();
 }

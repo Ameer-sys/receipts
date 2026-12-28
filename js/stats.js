@@ -40,7 +40,7 @@ export function yearsIn(events) {
   return Object.entries(m).map(([y, n]) => ({ year: +y, n })).filter(y => y.year > 2009).sort((a, b) => b.year - a.year);
 }
 
-export function compute(all, year) {
+export function compute(all, year, missing = false) {
   const ev = all.filter(e => TAPS[e.k] && new Date(e.t).getFullYear() === year);
   const by = {}; for (const k in TAPS) by[k] = 0;
   const months = Array(12).fill(0), hours = Array(24).fill(0), week = Array(7).fill(0);
@@ -74,13 +74,13 @@ export function compute(all, year) {
   const comments = ev.filter(e => e.k === 'comment' && e.text);
   const seg = Intl.Segmenter && new Intl.Segmenter('en', { granularity: 'grapheme' });
   const emoji = rank(comments.flatMap(c => (seg ? [...seg.segment(c.text)].map(s => s.segment) : [...c.text])
-    .filter(g => /\p{Extended_Pictographic}/u.test(g))));
+    .filter(g => /\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3/u.test(g))));
 
   const followers = all.filter(e => e.k === 'follower'), following = all.filter(e => e.k === 'following');
   const start = +new Date(year, 0, 1), end = +new Date(year + 1, 0, 1);
   const inYear = l => l.filter(e => e.t >= start && e.t < end).length;
-  // A date-limited export only lists recent followers, so "doesn't follow back" would be wrong.
-  const fullLists = followers.some(e => e.t && e.t < start) && following.some(e => e.t && e.t < start);
+  // A date-limited export only lists recent followers, so comparing the lists would be wrong. The same goes for a file that could not be read.
+  const fullLists = !missing && followers.some(e => e.t && e.t < start) && following.some(e => e.t && e.t < start);
   const back = new Set(followers.map(e => e.u));
   const oneWay = fullLists ? following.filter(e => e.u && !back.has(e.u)).map(e => e.u).sort() : null;
 

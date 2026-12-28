@@ -1,7 +1,7 @@
 """Builds a small fake Instagram export covering both JSON layouts, for tests. All data is invented."""
 import json, sys, zipfile
 
-T = 1767243600  # 2026-01-01 05:00 UTC
+T = 1768496400  # 2026-01-15 17:00 UTC, mid-month so no time zone moves it to another year
 moji = lambda s: s.encode("utf-8").decode("latin-1")  # Instagram's odd text encoding
 A = "your_instagram_activity/"
 new_like = lambda i, u: {"timestamp": T + i * 86400, "media": [], "fbid": str(i), "label_values": [
