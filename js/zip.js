@@ -61,6 +61,7 @@ export async function listZip(blob) {
 }
 
 export async function readEntry(blob, f) {
+  if (f.size > 512 * 1024 * 1024) throw new Error('entry-too-big'); // a text list this big is not a real export
   const head = await view(blob, f.at, f.at + 30);
   const start = f.at + 30 + head.getUint16(26, true) + head.getUint16(28, true);
   const data = blob.slice(start, start + f.packed);
