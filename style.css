@@ -124,4 +124,4 @@ dialog[open] { display: grid; gap: 12px; } dialog form { display: flex; justify-
 @media (max-width: 380px) { #story header { gap: 0 7px; } .brand { font-size: 16px; gap: 5px; } #skip { padding: 0 9px; font-size: 14px; } .hero h1 { font-size: 33px; } }
 
 .acts { display: flex; gap: 10px; } .acts .btn { flex: 1; padding: 0 12px; } #story nav .btn { padding: 0 18px; white-space: nowrap; }
-.busy #shot, .busy #save { opacity: .45; pointer-events: none; }
+.busy #shot, .busy #save, .busy #direct { opacity: .45; pointer-events: none; }

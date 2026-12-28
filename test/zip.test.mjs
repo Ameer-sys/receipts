@@ -29,8 +29,10 @@ test('a ZIP that lies about its size is stopped while unpacking', async () => {
 });
 const at = (k, u, y) => ({ k, u, t: +new Date(y, 5, 1) });
 test('flags and keycaps count as emoji', () => {
-  const s = compute([{ k: 'comment', t: +new Date(2026, 5, 1), text: '🇺🇸🇺🇸🔥 1️⃣ 2026' }], 2026);
-  assert.deepEqual(s.emoji.map(e => [e.name, e.n]), [['🇺🇸', 2], ['🔥', 1], ['1️⃣', 1]]);
+  const text = '🇺🇸🇺🇸🔥 1️⃣ 2026', want = [['🇺🇸', 2], ['🔥', 1], ['1️⃣', 1]], Real = Intl.Segmenter;
+  const count = () => compute([{ k: 'comment', t: +new Date(2026, 5, 1), text }], 2026).emoji.map(e => [e.name, e.n]);
+  assert.deepEqual(count(), want);
+  try { Intl.Segmenter = undefined; assert.deepEqual(count(), want); } finally { Intl.Segmenter = Real; } // older browsers
 });
 test('follower comparison is dropped when a file was unreadable', () => {
   const ev = [at('like', 'a', 2026), at('follower', 'a', 2024), at('following', 'a', 2024), at('following', 'b', 2024)];

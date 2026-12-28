@@ -73,8 +73,8 @@ export function compute(all, year, missing = false) {
 
   const comments = ev.filter(e => e.k === 'comment' && e.text);
   const seg = Intl.Segmenter && new Intl.Segmenter('en', { granularity: 'grapheme' });
-  const emoji = rank(comments.flatMap(c => (seg ? [...seg.segment(c.text)].map(s => s.segment) : [...c.text])
-    .filter(g => /\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3/u.test(g))));
+  const EMOJI = /\p{Regional_Indicator}{2}|[0-9#*]\uFE0F?\u20E3|\p{Extended_Pictographic}/u;
+  const emoji = rank(comments.flatMap(c => seg ? [...seg.segment(c.text)].map(s => s.segment).filter(g => EMOJI.test(g)) : c.text.match(new RegExp(EMOJI, 'gu')) || []));
 
   const followers = all.filter(e => e.k === 'follower'), following = all.filter(e => e.k === 'following');
   const start = +new Date(year, 0, 1), end = +new Date(year + 1, 0, 1);

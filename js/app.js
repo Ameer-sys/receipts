@@ -257,20 +257,20 @@ function pickDay(i, focus) {
 
 let typing = 0, shotUrl = '', shot = null, drawn = 0;
 // the picture on screen no longer matches the choices, so it can't be saved or shared until it is redrawn
-function staleShare() { drawn++; clearTimeout(typing); shot = null; $('save').removeAttribute('href'); $('share').classList.add('busy'); }
+function staleShare() { drawn++; clearTimeout(typing); shot = null; $('direct').disabled = true; $('save').removeAttribute('href'); $('share').classList.add('busy'); }
 async function drawShare() {
   staleShare(); const turn = drawn;
   const c = shareImage(s, { names: $('names').checked, sample: demo, who });
   const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (turn !== drawn) return; // a newer name won
   shot = new File([blob], 'my-receipt.png', { type: 'image/png' }); URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob);
-  $('shot').src = $('save').href = shotUrl; $('share').classList.remove('busy');
+  $('shot').src = $('save').href = shotUrl; $('direct').disabled = false; $('share').classList.remove('busy');
 }
 const canShare = !!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] });
 $('direct').hidden = !canShare; $('save').classList.toggle('main', !canShare);
 function openShare() { $('who').value = who; drawShare(); $('share').showModal(); }
 // the phone's own share sheet; image only, because some apps drop the picture when text comes with it
 $('direct').addEventListener('click', async () => {
-  while (!shot) await drawShare();
+  if (!shot) return;
   try { await navigator.share({ files: [shot] }); }
   catch (e) { if (e.name !== 'AbortError') $('sharenote').textContent = 'Sharing did not open here. Save the image, then post it from your photos.'; }
 });
