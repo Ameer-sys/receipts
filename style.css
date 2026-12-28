@@ -62,7 +62,7 @@ progress::-webkit-progress-bar { background: #ffffff40; } progress::-webkit-prog
 #say p { animation: soft .5s .45s both; }
 @keyframes slam { from { opacity: 0; transform: translateY(.5em) rotate(4deg); } }
 @keyframes soft { from { opacity: 0; } }
-#story nav { display: flex; gap: 12px; } #back { background: var(--bg); transition: background .8s; } #story nav .main { flex: 1; max-width: 300px; } #back:disabled { opacity: .35; }
+#story nav { display: flex; gap: 12px; } #back, #next:not(.main) { background: var(--bg); transition: background .8s; } #story nav .main { flex: 1; max-width: 300px; } #back:disabled { opacity: .35; }
 
 #dash { background: #fff; color: var(--ink); min-height: 100svh; }
 .top { background: var(--blue); color: #fff; padding: 22px clamp(18px, 5vw, 72px) clamp(28px, 5vw, 56px); }
@@ -122,3 +122,5 @@ dialog[open] { display: grid; gap: 12px; } dialog form { display: flex; justify-
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (max-width: 760px) { .bar { margin-bottom: 26px; } .bar > div { width: 100%; } .bar button { padding: 0 12px; } .bar .brand { font-size: 20px; } dialog { width: 100vw; max-width: 100vw; } }
 @media (max-width: 380px) { #story header { gap: 0 7px; } .brand { font-size: 16px; gap: 5px; } #skip { padding: 0 9px; font-size: 14px; } .hero h1 { font-size: 33px; } }
+
+.acts { display: flex; gap: 10px; } .acts .btn { flex: 1; padding: 0 12px; } #story nav .btn { padding: 0 18px; white-space: nowrap; }

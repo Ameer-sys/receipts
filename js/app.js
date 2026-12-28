@@ -158,7 +158,7 @@ function scene(i) {
   const longest = Math.max(...c.title.split(' ').map(w => w.length)); // long usernames shrink instead of breaking
   $('say').innerHTML = `<h2 style="--fit:${Math.min(1, 11 / longest)}">${c.title.split(' ').map((w, k) => `<span style="--i:${k}">${esc(w)}</span>`).join(' ')}</h2><p>${esc(c.text)}</p>${c.hint && stage ? `<p class="hint">${c.hint}</p>` : ''}`;
   [...$('ticks').children].forEach((t, k) => t.classList.toggle('on', k <= i));
-  $('back').textContent = i ? 'Back' : 'Home'; $('next').textContent = i === scenes.length - 1 ? 'Open dashboard' : 'Next';
+  $('back').textContent = i ? 'Back' : 'Home'; const end = i === scenes.length - 1; $('next').textContent = end ? 'Dashboard' : 'Next'; $('next').classList.toggle('main', !end); $('send').hidden = !end; $('skip').hidden = end;
   if (stage) { stage.label = c.fg; c.act(stage); frame(); }
 }
 // drag to spin, tap to ask
@@ -217,7 +217,7 @@ function openDash() {
   <section class="top">
     <div class="bar"><button class="brand" data-home aria-label="Receipts, back to home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4l8 7.500V20h-5.500v-5h-5v5H4z"/></svg>Receipts</button><button class="icon" data-sound></button>
     ${years.length > 1 ? `<div>${years.slice(0, 8).map(y => `<button data-year="${y.year}" class="${y.year === s.year ? 'on' : ''}" aria-pressed="${y.year === s.year}">${y.year}</button>`).join('')}</div>` : ''}
-    <div><button data-do="share" class="on">Get receipt</button><button data-do="replay">Replay story</button><button data-do="new">${demo ? 'Use my data' : 'New file'}</button></div></div>
+    <div><button data-do="share" class="on">Share receipt</button><button data-do="replay">Replay story</button><button data-do="new">${demo ? 'Use my data' : 'New file'}</button></div></div>
     <h1>${name ? `${name} in ${s.year}: ` : ''}${few(s.total, 'tap')}</h1>
     <p>${demo ? 'This is sample data with made-up accounts. ' : ''}A tap is a like, comment, save, story like or post. You were active on ${few(s.activeDays, 'day')}, and you are ${esc(s.type.name)}. ${esc(s.type.why)}</p>
     <dl class="facts">${Object.entries(TAPS).filter(([k]) => b[k]).map(([k, n]) => `<div><dt>${n}</dt><dd>${fmt(b[k])}</dd></div>`).join('')}</dl>
@@ -237,7 +237,7 @@ function openDash() {
     ${b.comment ? `<div><h2>${few(b.comment, 'comment')} left</h2><p>They averaged ${few(Math.round(s.avgComment), 'character')}.${s.emoji.length ? ' Your most used emoji:' : ''}</p><div class="emo">${s.emoji.slice(0, 6).map(e => `<div><span style="--v:${e.n / s.emoji[0].n * 100}">${esc(e.name)}</span><b>${fmt(e.n)}</b></div>`).join('')}</div></div>` : ''}
     ${people.length ? `<div><h2>Your people</h2><p>From the follower lists in your export.</p><dl class="facts">${people.map(([n, t]) => `<div><dd>${fmt(n)}</dd><dt>${t}</dt></div>`).join('')}</dl>
       ${s.oneWay?.length ? `<details><summary>Show who doesn't follow back</summary><ul class="names">${s.oneWay.map(u => `<li>@${esc(u)}</li>`).join('')}</ul></details>` : ''}</div>` : ''}</div></section>` : ''}
-  <section class="band inkb"><h2>The fine print</h2><ul class="roasts">${s.roasts.map(r => `<li>${esc(r)}</li>`).join('')}</ul><button class="btn main" data-do="share">Get receipt</button></section>
+  <section class="band inkb"><h2>The fine print</h2><ul class="roasts">${s.roasts.map(r => `<li>${esc(r)}</li>`).join('')}</ul><button class="btn main" data-do="share">Share receipt</button></section>
   <section class="band foot"><p>Counts cover only what your export contains, and Instagram may leave some activity out. Times use this device's time zone. ${years.broken ? `${few(years.broken, 'file')} could not be read and ${years.broken === 1 ? 'was' : 'were'} skipped. ` : ''}Closing this page forgets everything. Not affiliated with Instagram or Meta.</p></section>`;
   show('dash'); pickDay(topI);
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('grow'); io.unobserve(e.target); } }), { threshold: .2 });
@@ -249,12 +249,24 @@ function pickDay(i, focus) {
   const [a, b] = describe(dayName(s.days[i]), onDay(s.days[i])); $('daynote').innerHTML = `<b>${esc(a)}</b>${esc(b)}`;
 }
 
-let shotUrl = '';
+let typing = 0, shotUrl = '', shot = null, drawn = 0;
 async function drawShare() {
+  const turn = ++drawn; clearTimeout(typing); shot = null;
   const c = shareImage(s, { names: $('names').checked, sample: demo, who });
-  const blob = await new Promise(r => c.toBlob(r, 'image/png')); URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')); if (turn !== drawn) return; // a newer name won
+  shot = new File([blob], 'my-receipt.png', { type: 'image/png' }); URL.revokeObjectURL(shotUrl); shotUrl = URL.createObjectURL(blob);
   $('shot').src = $('save').href = shotUrl;
 }
+const canShare = !!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] });
+$('direct').hidden = !canShare; $('save').classList.toggle('main', !canShare);
+function openShare() { $('who').value = who; drawShare(); $('share').showModal(); }
+// the phone's own share sheet; image only, because some apps drop the picture when text comes with it
+$('direct').addEventListener('click', async () => {
+  if (!shot) await drawShare();
+  try { await navigator.share({ files: [shot] }); }
+  catch (e) { if (e.name !== 'AbortError') $('sharenote').textContent = 'Sharing did not open here. Save the image, then post it from your photos.'; }
+});
+$('send').addEventListener('click', openShare);
 
 /* events */
 $('file').addEventListener('change', e => { open(e.target.files); e.target.value = ''; });
@@ -270,8 +282,7 @@ addEventListener('dragover', e => { e.preventDefault(); document.body.classList.
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
 addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); open(e.dataTransfer.files); });
 $('names').addEventListener('change', drawShare);
-let typing = 0;
-$('who').addEventListener('input', e => { who = e.target.value.trim(); clearTimeout(typing); typing = setTimeout(drawShare, 250); });
+$('who').addEventListener('input', e => { who = e.target.value.trim(); shot = null; clearTimeout(typing); typing = setTimeout(drawShare, 250); });
 
 const D = $('dash'); let sliding = null;
 D.addEventListener('pointerdown', e => { sliding = e.target.closest('.cols'); slide(e); });
@@ -291,6 +302,6 @@ D.addEventListener('click', e => {
   if (!t) return;
   if (t.dataset.year) { pickYear(+t.dataset.year); return openDash(); }
   if (t.dataset.do === 'replay') play();
-  if (t.dataset.do === 'share') { $('who').value = who; drawShare(); $('share').showModal(); }
+  if (t.dataset.do === 'share') openShare();
   if (t.dataset.do === 'new') { events = []; s = null; demo = false; who = ''; goHome(); }
 });

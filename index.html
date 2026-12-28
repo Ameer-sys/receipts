@@ -65,7 +65,7 @@
   </header>
   <div id="say" aria-live="polite"></div>
   <div id="chip" role="status" hidden></div>
-  <nav><button class="btn" id="back">Back</button><button class="btn main" id="next">Next</button></nav>
+  <nav><button class="btn" id="back">Back</button><button class="btn main" id="next">Next</button><button class="btn main" id="send" hidden>Share</button></nav>
 </section>
 
 <main id="dash"></main>
@@ -75,8 +75,8 @@
   <img id="shot" alt="Your year as a printed receipt">
   <label class="field" for="who">Name on the receipt<input id="who" maxlength="30" placeholder="@yourusername" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
   <label class="check"><input type="checkbox" id="names"> Show my top account's name</label>
-  <a class="btn main" id="save" download="my-receipt.png">Save image</a>
-  <p class="small">On a phone you can also press and hold the image to save it.</p>
+  <div class="acts"><button class="btn main" id="direct" hidden>Share</button><a class="btn main" id="save" download="my-receipt.png">Save image</a></div>
+  <p class="small" id="sharenote" role="status">On a phone you can also press and hold the image to save it.</p>
 </dialog>
 <noscript><p class="nojs">Receipts reads your export with JavaScript, so it needs JavaScript turned on.</p></noscript>
 <script type="module" src="js/app.js"></script>
