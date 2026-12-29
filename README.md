@@ -6,7 +6,9 @@ Your Instagram year, itemized. Drop in the data export Instagram gives you and g
 
 Tap any tile or bar to see what is behind it. The receipt carries your name and its own number.
 
-Everything runs in the browser. The ZIP is read on your device, only the needed JSON files are opened, messages are never opened, and a Content Security Policy (`connect-src 'none'`) stops the page from sending data anywhere.
+Everything runs in the browser. The ZIP is read on your device, only the needed JSON files are opened, messages are never opened, and a Content Security Policy stops the page from loading from or sending to any outside address except the visit counter. Links to Instagram still open if you tap them.
+
+Visits are counted anonymously with [GoatCounter](https://www.goatcounter.com), without cookies. `js/count.js` can only send one of three fixed words (`visit`, `sample-opened`, `export-opened`), plus the referring site for a visit. Nothing from the export is included, and copies hosted elsewhere don't count.
 
 ## Run it
 
@@ -20,7 +22,7 @@ Open http://localhost:8000. There is no build step, so Vercel and GitHub Pages c
 
 ```
 python3 test/make_fixture.py /tmp/fixture.zip
-node --test test/parse.test.mjs
+node --test test/*.test.mjs
 ```
 
 ## How it fits together
@@ -34,6 +36,7 @@ node --test test/parse.test.mjs
 | `js/receipt.js` | Draws the receipt for the printer and the share image |
 | `js/music.js` | Plays the soundtrack and a sound for each object |
 | `js/sounds.js` | The recordings, packed as text (all CC0) |
+| `js/count.js` | Counts visits anonymously |
 | `js/app.js` | Screens, story and dashboard |
 
 Not affiliated with Instagram or Meta. three.js is MIT licensed; the fonts (Dela Gothic One, Familjen Grotesk, DotGothic16) use the SIL Open Font License.

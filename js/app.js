@@ -4,6 +4,7 @@ import { compute, detail, yearsIn, sample, fmt, hourName, MONTHS, DAYS, TAPS } f
 import { receiptLines, receiptCanvas, shareImage } from './receipt.js';
 import { Stage, spread } from './stage.js';
 import { Music } from './music.js';
+import { count } from './count.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -114,7 +115,7 @@ async function open(files) {
   const clean = dedupe(all);
   if (!yearsIn(clean).length) return fail('none');
   await pause(350); if (stale()) return;
-  who = files.map(f => ownerFromName(f.name)).find(Boolean) || ''; begin(clean, false, broken);
+  who = files.map(f => ownerFromName(f.name)).find(Boolean) || ''; count('export'); begin(clean, false, broken);
 }
 
 function begin(list, isDemo, broken = 0) {
@@ -278,7 +279,7 @@ $('send').addEventListener('click', openShare);
 
 /* events */
 $('file').addEventListener('change', e => { open(e.target.files); e.target.value = ''; });
-$('demo').addEventListener('click', () => { music.wake(); who = '@yourname'; begin(sample(), true); });
+$('demo').addEventListener('click', () => { music.wake().catch(() => {}); /* no sound is fine */ who = '@yourname'; count('sample'); begin(sample(), true); });
 $('resume').addEventListener('click', () => { music.wake(); openDash(); });
 $('file').addEventListener('click', () => music.wake());
 document.addEventListener('click', e => { if (e.target.closest('[data-sound]')) { music.toggle(); labelSound(); } else if (music.ctx?.state === 'suspended') music.ctx.resume(); });
@@ -313,3 +314,4 @@ D.addEventListener('click', e => {
   if (t.dataset.do === 'share') openShare();
   if (t.dataset.do === 'new') { events = []; s = null; demo = false; who = ''; goHome(); }
 });
+count('visit');
