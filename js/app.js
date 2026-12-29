@@ -279,7 +279,7 @@ $('send').addEventListener('click', openShare);
 
 /* events */
 $('file').addEventListener('change', e => { open(e.target.files); e.target.value = ''; });
-$('demo').addEventListener('click', () => { music.wake(); who = '@yourname'; count('sample'); begin(sample(), true); });
+$('demo').addEventListener('click', () => { music.wake().catch(() => {}); /* no sound is fine */ who = '@yourname'; count('sample'); begin(sample(), true); });
 $('resume').addEventListener('click', () => { music.wake(); openDash(); });
 $('file').addEventListener('click', () => music.wake());
 document.addEventListener('click', e => { if (e.target.closest('[data-sound]')) { music.toggle(); labelSound(); } else if (music.ctx?.state === 'suspended') music.ctx.resume(); });
