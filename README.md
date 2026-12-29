@@ -6,7 +6,7 @@ Your Instagram year, itemized. Drop in the data export Instagram gives you and g
 
 Tap any tile or bar to see what is behind it. The receipt carries your name and its own number.
 
-Everything runs in the browser. The ZIP is read on your device, only the needed JSON files are opened, messages are never opened, and a Content Security Policy blocks every outside address except the visit counter.
+Everything runs in the browser. The ZIP is read on your device, only the needed JSON files are opened, messages are never opened, and a Content Security Policy stops the page from loading from or sending to any outside address except the visit counter. Links to Instagram still open if you tap them.
 
 Visits are counted anonymously with [GoatCounter](https://www.goatcounter.com), without cookies. `js/count.js` can only send one of three fixed words (`visit`, `sample-opened`, `export-opened`), plus the referring site for a visit. Nothing from the export is included, and copies hosted elsewhere don't count.
 
